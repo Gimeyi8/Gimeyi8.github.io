@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en" data-flavour="about">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elijah Henry Mayoga | Portfolio</title>
+<style>
+  /* 1-2: one palette per flavour */
+  :root[data-flavour="about"]   { --bg: rgb(243,232,222); --ink: rgb(74,44,30); }
+  :root[data-flavour="project"] { --bg: rgb(255,228,210); --ink: rgb(150,60,30); }
+  :root[data-flavour="contact"] { --bg: rgb(250,218,228); --ink: rgb(125,20,60); }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    transition: background-color 600ms, color 600ms;   /* 5: the melt */
+  }
+  nav { position: fixed; top: 0; width: 100%; padding: 20px; z-index: 3;
+        display: flex; justify-content: center; gap: 24px; }
+  a { color: inherit; text-decoration: none; }
+  section { position: relative; min-height: 100vh; overflow: hidden;
+            display: grid; place-content: center; text-align: center; padding: 24px; }
+  h1 { font-size: clamp(2.5rem, 11vw, 7rem); }
+  .content { position: relative; z-index: 2; }
+  .btn {     /* 8: --ink fill, --bg text so it stays readable */
+    display: inline-block; margin: 24px 4px 0; padding: 14px 32px; border: 0; border-radius: 99px;
+    background: var(--ink); color: var(--bg); font-size: 1rem; cursor: pointer;
+    transition: background-color 600ms, color 600ms;
+  }
+  pre { text-align: left; max-width: 100%; overflow-x: auto; margin: 20px auto 0; padding: 16px;
+        border: 1px solid; border-radius: 12px; font-size: .8rem; }
+  .wide { width: min(92vw, 720px); padding-top: 60px; }
+  h2 { margin-top: 36px; }
+  .bit { position: absolute; z-index: 1; pointer-events: none; will-change: transform; }
+  .far { filter: blur(2px); opacity: .8; }             /* 7: depth */
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    body, .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+<nav><a href="#about">ABOUT</a><a href="#project">PROJECT</a><a href="#contact">CONTACT</a></nav>
+
+<section id="about" data-bits="🐍 💻">
+  <div class="content">
+    <h1>Elijah Henry Mayoga</h1>
+    <p>First-year student learning to build with Python.</p>
+    <p>Also know the basics of C, Linux and PostgreSQL.</p>
+    <a class="btn" href="#project">See my project</a>
+  </div>
+</section>
+<section id="project" data-bits="📊 ⚙️">
+  <div class="content wide">
+    <h1>Project</h1>
+    <p><strong>NASDAQ-100 Opening Range Breakout research</strong></p>
+    <p>Data fetch, backtest, hypothesis test and risk simulation in Python. Results are still being validated.</p>
+    <h2>Data pipeline</h2><p>Retries when the API rate-limits.</p>
+<pre><code>def fetch(url, params=None):
+    for attempt in range(8):
+        response = requests.get(url, params=params, timeout=60)
+        if response.status_code == 429:
+            time.sleep(30)
+            continue
+        if response.status_code in (401, 403):
+            raise SystemExit(f&quot;Massive refused the request ({response.status_code}): {response.text[:200]}&quot;)
+        response.raise_for_status()
+        return response.json()
+    raise SystemExit(&quot;Rate limited too many times, try again in a few minutes&quot;)</code></pre>
+    <h2>Honest stop fills</h2><p>A gap past the stop fills at the worse price.</p>
+<pre><code>stopped = lo &lt;= sl_now if is_long else hi &gt;= sl_now
+if stopped:
+    if is_long:
+        price = min(sl_now, op) - SLIPPAGE
+        realized += volume * (price - entry)
+    else:
+        price = max(sl_now, op) + SLIPPAGE
+        realized += volume * (entry - price)
+    reason = &quot;trail stop&quot; if target_hit else &quot;stop&quot;
+    exit_index = k
+    volume = 0.0
+    break</code></pre>
+    <h2>Statistical test</h2><p>Resamples whole days to test if mean R beats zero.</p>
+<pre><code>days = {}
+for t in trades:
+    days.setdefault(t[&quot;open_ts&quot;], []).append(t[&quot;r&quot;])
+sums = np.array([sum(v) for v in days.values()])
+counts = np.array([len(v) for v in days.values()])
+mean = sums.sum() / counts.sum()
+idx = np.random.default_rng(SEED).integers(0, len(sums), (RUNS, len(sums)))
+boot = sums[idx].sum(axis=1) / counts[idx].sum(axis=1)
+p = (1 + np.sum(boot - mean &gt;= mean)) / (RUNS + 1)
+low, high = np.percentile(boot, [2.5, 97.5])</code></pre>
+    <h2>Risk sizing</h2><p>Sizes each trade and skips ones that risk too much.</p>
+<pre><code>f = np.full(balance.shape, frac)
+if throttle:
+    f = np.where(balance &lt; peak * (1.0 - THROTTLE_DD), f * THROTTLE_FACTOR, f)
+per_lot = risk_pts * dollars
+budget = balance * f
+lot = np.floor(budget / per_lot / LOT_STEP + 1e-9) * LOT_STEP
+too_small = lot &lt; MIN_LOT - 1e-12
+too_risky = MIN_LOT * per_lot &gt; budget * OVERRISK_LIMIT
+lot = np.where(too_small, np.where(too_risky, 0.0, MIN_LOT), lot)
+lot = np.where(balance &gt; 0, np.minimum(lot, MAX_LOT), 0.0)
+return np.round(lot, 8)</code></pre>
+  </div>
+</section>
+<section id="contact" data-bits="✉️ ✨">
+  <div class="content">
+    <h1>Say hi</h1>
+    <p>Open to beginner projects and internships.</p>
+    <a class="btn" href="mailto:harrygimeyi@gmail.com">Email me</a>
+    <a class="btn" href="https://github.com/Gimeyi8">GitHub</a>
+  </div>
+</section>
+
+<script>
+const sections = document.querySelectorAll("section");
+
+// 6: seven ingredients per flavour: [left %, top %, speed]
+const spots = [[8,18,.2],[80,12,.5],[18,72,.55],[72,70,.25],[45,8,.3],[88,45,.6],[4,48,.22]];
+const bits = [];
+sections.forEach(section => {
+  const icons = section.dataset.bits.split(" ");   // swap for <img> PNGs later
+  spots.forEach(([x, y, speed], i) => {
+    const el = document.createElement("span");
+    const near = speed >= 0.45;
+    el.className = near ? "bit" : "bit far";
+    el.textContent = icons[i % icons.length];
+    el.setAttribute("aria-hidden", "true");
+    el.style.cssText = `left:${x}%; top:${y}%; font-size:${near ? 4.5 : 2}rem`;
+    section.appendChild(el);
+    bits.push({ el, section, speed });
+  });
+});
+
+// 3-4: change palette when a section crosses mid-screen
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting)
+      document.documentElement.dataset.flavour = entry.target.id;
+  });
+}, { rootMargin: "-50% 0px -50% 0px" });
+sections.forEach(s => observer.observe(s));
+
+// Parallax: each bit travels at `speed` times the scroll
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+let waiting = false;
+function move() {
+  bits.forEach(({ el, section, speed }) => {
+    const top = section.getBoundingClientRect().top;
+    el.style.transform = calm.matches ? "none" : `translateY(${-top * (1 - speed)}px)`;
+  });
+  waiting = false;
+}
+function queue() {
+  if (!waiting) { waiting = true; requestAnimationFrame(move); }
+}
+addEventListener("scroll", queue, { passive: true });
+addEventListener("resize", queue);
+move();
+</script>
+</body>
+</html>
